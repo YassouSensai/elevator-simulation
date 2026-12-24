@@ -57,3 +57,8 @@ dkms.conf
 .DS_Store
 
 
+
+# Project build artifacts
+/ElevatorSimulation
+/elevator-simulation
+/build/
