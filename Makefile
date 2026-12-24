@@ -11,7 +11,10 @@ DEPS = $(OBJECTS:.o=.d)
 
 PASSENGERS ?= 5
 
-.PHONY: all run clean
+.PHONY: all run test clean
+
+test: $(TARGET)
+	sh tests/test_simulation.sh
 
 all: $(TARGET)
 
