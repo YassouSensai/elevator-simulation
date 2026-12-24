@@ -160,7 +160,6 @@ elevator-simulation/
 │   └── simulation.h
 ├── tests/
 │   └── test_simulation.sh
-├── doc/
 ├── .gitignore
 ├── Makefile
 └── README.md
