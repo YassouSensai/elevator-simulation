@@ -1,231 +1,210 @@
-<table>
-<tr>
-<td style="vertical-align:top; padding-right:1.5em; width:60%;">
-<h1>ElevatorSimulation</h1>
-<ul>
-<li>Simulation d'un ascenseur</li>  
-<li>Auteur : ELKHALKI Yassine</li>
-<li>Contact :<ul>  
-	<li>yassine.elkhalki@outlook.fr</li>
-	<li>yassine.elkhalki.auditeur@lecnam.net</li>
-	</ul>
-	</li>
-</ul>
-</td>
-<td style="vertical-align:top; text-align:right; width:40%;">
-<img src="./doc/img/leCnam_Logo-2024_CMJN.png" alt="img_cnam" style="max-width:220px;">
-</td>
-</tr>
-</table>
+# Elevator Simulation
 
----
-## Sommaire
+[![Build and Test](https://github.com/YassouSensai/elevator-simulation/actions/workflows/ci.yml/badge.svg)](https://github.com/YassouSensai/elevator-simulation/actions/workflows/ci.yml)
 
-1. [Consignes](#consignes--simulation-dun-ascenseur-threads-et-mutex)
-2. [Implémentation](#implémentation)
-3. [Architecture technique](#Architecture-technique)
-	* [Code source](#Code-source)
-	* [Bibliothèques](#Bibliothèques)
-	* [Déroulement](#Déroulement)
-	* [Affichage](#Affichage)
-4. [Usage](#usage)
-5. [Tests](#tests)
+A multithreaded elevator simulation written in C, using POSIX threads,
+mutexes and semaphores to implement the producer-consumer pattern.
 
-## Consignes : Simulation d’un ascenseur (threads et mutex)
-**Contexte :**
-* Implémentez un système d’ascenseur pour un bâtiment de 5 étages.
-* Les utilisateurs (threads) demandent à monter ou descendre.
+## Overview
 
-**Fonctionnalités à implémenter :**
-* Gestion des requêtes d’appel et de destination.
-* Simulation du mouvement de l’ascenseur.
-* Synchronisation des utilisateurs pour accéder à l’ascenseur.
+The simulation models a single-passenger elevator operating
+in a five-floor building.
 
-**Objectifs pédagogiques :**
-* Synchronisation avancée des threads.
-* Gestion des événements concurrents.
+Passengers arrive at random times and request transportation
+between two different floors. The elevator processes their
+requests while ensuring synchronized access to shared resources.
 
-## Implémentation 
-> - L'ascenseur implémenté est un petit ascenseur. Il ne peut prendre qu'une personne à la fois.  
-> - Une V2 est en cours d'implémentation (branche **v2**) qui permet de prendre plusieurs passagers se basant sur l'algorithme SCAN (Elevator Algorithm).
+Originally developed as an academic project at CNAM, this project
+was subsequently refactored to improve concurrency management,
+error handling, code maintainability and portability.
 
-Cette version repose sur le modèle Producteur-Consommateur décrit dans le cours. J'utilise donc :
+## Features
 
-* Deux mutex (***pthread_mutex_t***). Un pour garantir l'exclusion mutuelle lors de l'accès au buffer de requête partagé. Un autre pour s'assurer que les requêtes de tous les passagers ont été satisfaites.
-* Deux sémaophores (***sem_t***). 
-    - **empty :** pour dire si l'ascenceur est libre ou non
-    - **full :** pour dire qu'un passager est prêt à être transporté
+- Multithreaded passenger and elevator simulation.
+- Randomized passenger arrival times and destinations.
+- Producer-consumer synchronization using POSIX semaphores.
+- Thread-safe access to shared resources.
+- Graceful thread termination and resource cleanup.
+- Real-time terminal visualization.
+- Automated integration tests.
+- Continuous integration on Linux and macOS.
 
-La simulation propose un affichage pas à pas dans le terminal pour suivre l'ascenceur à travers les 5 étages. Voici un aperçu du rendu : 
+## Getting Started
 
-```plaintext
-=== Lancement simulation Ascenseur avec 5 usagers ===
+### Requirements
 
+- GCC or Clang
+- GNU Make
+- POSIX-compatible operating system (Linux or macOS)
 
-	 RDC | 1  | 2  | 3  | 4  |   ETAT ASCENSEUR
-	----------------------------------------------
-	[ E ]  |    |    |    |     <-- En attente...
-[PASSAGER 0] Je veux aller de 0 à 4.
-[ASCENSEUR] PRISE EN CHARGE PASSAGER 0 !
-	[ E ]  |    |    |    |     <-- Ouverture des portes ...
-[PASSAGER 1] Je veux aller de 0 à 4.
-[PASSAGER 2] Je veux aller de 0 à 1.
-[PASSAGER 3] Je veux aller de 0 à 3.
-[PASSAGER 4] Je veux aller de 2 à 1.
-	[ P0]  |    |    |    |     <-- Passager P0 est monté
-	[ P0]  |    |    |    |     <-- Fermeture des portes ...
-	  |  [ P0]  |    |    |     <-- Transport P0 -> 4
-	  |    |  [ P0]  |    |     <-- Transport P0 -> 4
-	  |    |    |  [ P0]  |     <-- Transport P0 -> 4
-	  |    |    |    |  [ P0]   <-- Transport P0 -> 4
-	  |    |    |    |  [ P0]   <-- Ouverture des portes ...
-	  |    |    |    |  [ E ]   <-- Passager P0 est descendu
-[ASCENSEUR] PRISE EN CHARGE PASSAGER 1 !
-	  |    |    |  [ E ]  |     <-- Je vais chercher P1 à l'étage 0
-	  |    |  [ E ]  |    |     <-- Je vais chercher P1 à l'étage 0
-	  |  [ E ]  |    |    |     <-- Je vais chercher P1 à l'étage 0
-	[ E ]  |    |    |    |     <-- Je vais chercher P1 à l'étage 0
-	[ E ]  |    |    |    |     <-- Ouverture des portes ...
-	[ P1]  |    |    |    |     <-- Passager P1 est monté
-	[ P1]  |    |    |    |     <-- Fermeture des portes ...
-	  |  [ P1]  |    |    |     <-- Transport P1 -> 4
-	  |    |  [ P1]  |    |     <-- Transport P1 -> 4
-	  |    |    |  [ P1]  |     <-- Transport P1 -> 4
-	  |    |    |    |  [ P1]   <-- Transport P1 -> 4
-	  |    |    |    |  [ P1]   <-- Ouverture des portes ...
-	  |    |    |    |  [ E ]   <-- Passager P1 est descendu
-[ASCENSEUR] PRISE EN CHARGE PASSAGER 2 !
-	  |    |    |  [ E ]  |     <-- Je vais chercher P2 à l'étage 0
-	  |    |  [ E ]  |    |     <-- Je vais chercher P2 à l'étage 0
-	  |  [ E ]  |    |    |     <-- Je vais chercher P2 à l'étage 0
-	[ E ]  |    |    |    |     <-- Je vais chercher P2 à l'étage 0
-	[ E ]  |    |    |    |     <-- Ouverture des portes ...
-	[ P2]  |    |    |    |     <-- Passager P2 est monté
-	[ P2]  |    |    |    |     <-- Fermeture des portes ...
-	  |  [ P2]  |    |    |     <-- Transport P2 -> 1
-	  |  [ P2]  |    |    |     <-- Ouverture des portes ...
-	  |  [ E ]  |    |    |     <-- Passager P2 est descendu
-[ASCENSEUR] PRISE EN CHARGE PASSAGER 3 !
-	[ E ]  |    |    |    |     <-- Je vais chercher P3 à l'étage 0
-	[ E ]  |    |    |    |     <-- Ouverture des portes ...
-	[ P3]  |    |    |    |     <-- Passager P3 est monté
-	[ P3]  |    |    |    |     <-- Fermeture des portes ...
-	  |  [ P3]  |    |    |     <-- Transport P3 -> 3
-	  |    |  [ P3]  |    |     <-- Transport P3 -> 3
-	  |    |    |  [ P3]  |     <-- Transport P3 -> 3
-	  |    |    |  [ P3]  |     <-- Ouverture des portes ...
-	  |    |    |  [ E ]  |     <-- Passager P3 est descendu
-[ASCENSEUR] PRISE EN CHARGE PASSAGER 4 !
-	  |    |  [ E ]  |    |     <-- Je vais chercher P4 à l'étage 2
-	  |    |  [ E ]  |    |     <-- Ouverture des portes ...
-	  |    |  [ P4]  |    |     <-- Passager P4 est monté
-	  |    |  [ P4]  |    |     <-- Fermeture des portes ...
-	  |  [ P4]  |    |    |     <-- Transport P4 -> 1
-	  |  [ P4]  |    |    |     <-- Ouverture des portes ...
-	  |  [ E ]  |    |    |     <-- Passager P4 est descendu
+### Installation
 
-
-=== Fin simulation ===
-```
-
-## Architecture technique
-### Code source
-Ce dépot est décomposé en deux sous-dossiers : 
-* **[doc](./doc/)** : Qui contient la documentation (le sujet ainsi que le [compte rendu](./doc/compte_rendu.pdf))
-* **[src](./src/)** : Qui contient le code source du projet dont :
-	- **[simulation.h](./src/simulation.h)** : Fichier qui contient la définition des prototypes et de la structure Passager
-	- **[simulation_v1.c](./src/simulation.c)** : Fichier qui contient toute la logique métier de la version 1 notamment les fonctions des threads (ascenseur/usager), la gestion des sémaphores/mutex et la fonction d'affichage graphique
-	- **[simulation_v2.c](./src/simulation_v2.c)** : Fichier de la version 2 en cours d'implémentation.
-	- **[main.c](./src/main.c)** : Point d'entré du programme qui gère la réccuperation des arguments (le nombre d'usager) et lance la simulation
-
-### Bibliothèques
-La projet repose sur des bibliothèques standards du langage C et des bibliothuèques POSIX pour la gestion des threads:
-* **<pthread.h>** : Fournit les fonctions nécessaires à la création et à la gestion des threads ainsi que les mutex
-* **<semaphore.h>** : Utilisée pour contrôler l'accès aux ressources partagées et synchroniser les flux producteurs-consommateurs
-* **<fnctl.h>** : Car développement sur macOS pour l'utilisation des constante lors de l'initialisation des sémaphores nommés
-* **<unistd.h>** : permet l'utilisation des fonctions sleep et usleep pour simuler les temps de trajets 
-
-### Déroulement
-* **Fonction run_simulation_v1** : Il s'agit de la fonction qui initialise mes variables globales ainsi que les passagers de manière aléatoire dans une boucle de sorte à ce qu'il n'y ait pas de passagers qui ont le même etage de départ que d'arrivée. Je n'ai mis aucune de simulation de temps d'attente entre la création de chaque passager car je voulais éviter que les passager s'approprient l'ascenceur dans l'ordre et qu'il n'y ait aucune concurrence visible.
-* **Fonction *thread_usager*** : Il s'agit de la fonction thread qui pour chaque passager va verifier que l'ascenseur est libre puis avec un mutex s'approprier l'ascenseur afin d'éviter que deux passager s'approprient l'ascenseur en même temps.
-* **Fonction *thread_ascenseur*** : Il s'agit de la fonction qui attend les passager et simule le déroulement de l'ascenseur. Il y a des sleep pour simuler les pauses et les temps d'attentes.
-* **Fonction afficher_etat** : Il s'agit d'une fonction d'affichage pour gerer l'affichage un peu à la manière d'un diagramme d'état de l'ascenseur et des passagers.
-
-### Affichage
-L'affichage est géré sous forme de diagramme d'états avec les étages des l'ascenseur et l'état de l'ascenseur. Exemples avec l'affichage précendent.
-- Les requêtes des passagers sont affichées en lignes et le signalement de prise en charge de la part de l'ascenseur également 
-	- **Requête :** [PASSAGER 0] Je veux aller de 0 à 4.
-	- **Signalement de prise en charge :** [ASCENSEUR] PRISE EN CHARGE PASSAGER 1 !  
-
-- Les déplacements de l'ascenseurs sont affichés dans les colonnes des étages
-	- **[ E ] :** Pour ascenseur vide en déplacement ou en attente
-	- **[ Pn] :** Pour ascenseur avec le passager n
-
-- L'état de l'ascenseur est décrit dans la colonne ETAT ascenseur
-
-
-## Usage
-
-Tout d'abord, clonez le projet :
-```bash
-git clone https://github.com/YassouSensai/ElevatorSimulation.git
-```
-
-Pour compiler le projet, il faut avoir le compilateur **gcc** d'installé sur votre machine. Pour compiler et obtenir l'éxecutable sur Linux et macOS, rendez vous à la racine du projet, c'est à dire [ici](./) puis éxecutez la commande suivante :
+Clone the repository:
 
 ```bash
-gcc -Wall -pthread src/main.c src/simulation_v1.c src/simulation_v2.c -o ElevatorSimulation
+git clone https://github.com/YassouSensai/elevator-simulation.git
+cd elevator-simulation
 ```
 
-un exécutable du nom de ```ElevatorSimulation``` sera créé et il attend en paramètre le nom de la version, le nombre d'usagers et pour la version 2 le nombre de passagers maximal.  
-Pour exécuter la v1 :
+Build the project:
+
 ```bash
-./ElevatorSimulation v1 4
+make
 ```
-Pour exécuter la v2 : 
+
+### Usage
+
+Run the simulation with five passengers:
+
 ```bash
-./ElevatorSimulation v1 4
+./elevator-simulation 5
 ```
 
-Finalement pour supprimer l'exécutable :
+Alternatively, use the Makefile:
+
 ```bash
-rm ElevatorSimulation
+make run PASSENGERS=5
 ```
 
-## Tests
-Les tests d'affichages sont fait sur la base de l'execution suivante :
+The number of passengers must be an integer between 1 and 1000.
+
+### Example output
+
+```text
+=== Elevator simulation: 2 passengers ===
+
+| 0      | 1      | 2      | 3      | 4      | State
+| [EL  ] |        |        |        |        | <-- Waiting for requests
+[PASSENGER 0] Request: 1 -> 3
+|        | [EL  ] |        |        |        | <-- Picking up P0
+|        | [EL  ] |        |        |        | <-- Opening doors
+|        | [P0  ] |        |        |        | <-- Passenger entered; closing doors
+[PASSENGER 1] Request: 2 -> 0
+|        |        | [P0  ] |        |        | <-- Transporting P0 to floor 3
+|        |        |        | [P0  ] |        | <-- Transporting P0 to floor 3
+|        |        |        | [P0  ] |        | <-- Opening doors
+|        |        |        | [EL  ] |        | <-- Passenger P0 arrived
+```
+
+`EL` represents an empty elevator, while `P0` represents
+an elevator carrying passenger 0.
+
+## Technical Architecture
+
+The simulation is based on the producer-consumer design pattern.
+
+```mermaid
+flowchart LR
+    P1[Passenger thread 0] --> B
+    P2[Passenger thread 1] --> B
+    PN[Passenger thread N] --> B
+    B[Shared single-slot buffer] --> E[Elevator thread]
+```
+
+### Passenger threads — Producers
+
+Each passenger is represented by an independent thread that:
+
+1. Waits for a randomly generated arrival delay.
+2. Requests transportation to a destination floor.
+3. Waits until the elevator becomes available.
+4. Submits its request through the shared buffer.
+
+### Elevator thread — Consumer
+
+The elevator runs in a dedicated thread that:
+
+1. Waits for a passenger request.
+2. Moves to the passenger's departure floor.
+3. Picks up and transports the passenger.
+4. Drops off the passenger at the requested destination.
+5. Signals its availability for another request.
+
+### Synchronization
+
+| Primitive | Purpose |
+|-----------|---------|
+| `empty` semaphore | Indicates elevator availability |
+| `full` semaphore | Signals a pending passenger request |
+| `buffer_mutex` | Protects access to the shared buffer |
+| `output_mutex` | Prevents overlapping terminal output |
+
+The elevator processes only one passenger at a time.
+The `empty` semaphore is released after the current trip
+has been completed.
+
+Named POSIX semaphores are used for compatibility with
+both Linux and macOS.
+
+### Thread termination
+
+The main thread waits for all passenger threads using
+`pthread_join()`.
+
+It then sends a sentinel request to notify the elevator
+thread that no more passengers are expected.
+
+Once the elevator thread has terminated, synchronization
+primitives and dynamically allocated memory are released.
+
+## Project Structure
+
+```text
+elevator-simulation/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── src/
+│   ├── main.c
+│   ├── simulation.c
+│   └── simulation.h
+├── tests/
+│   └── test_simulation.sh
+├── doc/
+├── .gitignore
+├── Makefile
+└── README.md
+```
+
+## Build and Development
+
+| Command | Description |
+|---------|-------------|
+| `make` | Build the executable |
+| `make run PASSENGERS=5` | Run the simulation |
+| `make -j` | Build in parallel |
+| `make test` | Run integration tests |
+| `make clean` | Remove build artifacts |
+
+The Makefile supports incremental compilation and automatic
+header dependency tracking.
+
+## Testing
+
+Run the automated integration tests:
+
 ```bash
-./ElevatorSimulation v1 10
+make test
 ```
 
-* Ascenseur qui monte puis descend & passagers pris dans le mauvais ordre de la boucle de créations des passagers :
-	- Le passager 3 est pris en charge au RDC (étage 0), puis l'ascenseur se rend à l'étage de destination qui est le 4. Puis l'ascenseur prend en charge le passager 1 à l'étage 3 donc il descend le chercher et le ramène à destination au deuxième en descendant.
-	- Le passager 3 est pris en charge avant le passager 1 => le thread du p3 est arrivé avant celui du P1 à l'ascenseur 
+The tests verify:
 
-```plaintext
-[ASCENSEUR] PRISE EN CHARGE PASSAGER 3 !
-	[ E ]  |    |    |    |     <-- Je vais chercher P3 à l'étage 0
-	[ E ]  |    |    |    |     <-- Ouverture des portes ...
-	[ P3]  |    |    |    |     <-- Passager P3 est monté
-	[ P3]  |    |    |    |     <-- Fermeture des portes ...
-	  |  [ P3]  |    |    |     <-- Transport P3 -> 4
-	  |    |  [ P3]  |    |     <-- Transport P3 -> 4
-	  |    |    |  [ P3]  |     <-- Transport P3 -> 4
-	  |    |    |    |  [ P3]   <-- Transport P3 -> 4
-	  |    |    |    |  [ P3]   <-- Ouverture des portes ...
-	  |    |    |    |  [ E ]   <-- Passager P3 est descendu
-[ASCENSEUR] PRISE EN CHARGE PASSAGER 1 !
-	  |    |    |  [ E ]  |     <-- Je vais chercher P1 à l'étage 3
-	  |    |    |  [ E ]  |     <-- Ouverture des portes ...
-	  |    |    |  [ P1]  |     <-- Passager P1 est monté
-	  |    |    |  [ P1]  |     <-- Fermeture des portes ...
-	  |    |  [ P1]  |    |     <-- Transport P1 -> 2
-	  |    |  [ P1]  |    |     <-- Ouverture des portes ...
-	  |    |  [ E ]  |    |     <-- Passager P1 est descendu
-```
+- Rejection of invalid command-line arguments.
+- Successful simulation completion.
+- Completion of exactly one trip per passenger.
 
+GitHub Actions automatically builds and tests the project
+on Linux and macOS.
 
+## Limitations
 
+- A single elevator with a capacity of one passenger.
+- A fixed number of five floors.
+- No guaranteed FIFO scheduling.
+- No advanced elevator scheduling strategy.
 
+## Author
 
+Yassine Elkhalki
 
+Computer Science and Information Systems Engineering Student.
